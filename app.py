@@ -41,11 +41,11 @@ st.markdown("""
 with st.sidebar:
     st.header("MemoryMesh controls")
     st.caption("Advanced offline-first prototype · SQLite storage")
-    if st.button("Load demonstration data", use_container_width=True):
+    if st.button("Load demonstration data", width="stretch"):
         load_demo_data()
         st.success("Demo memories loaded.")
         st.rerun()
-    if st.button("Clear all memories", use_container_width=True):
+    if st.button("Clear all memories", width="stretch"):
         clear_database()
         st.success("Memory store cleared.")
         st.rerun()
@@ -85,7 +85,7 @@ with tabs[0]:
     recent = fetch_all_memories()[:8]
     if recent:
         st.dataframe(pd.DataFrame(recent)[["id","subject","attribute","value","status","source","valid_from"]],
-                     use_container_width=True, hide_index=True)
+                     width="stretch", hide_index=True)
 
 with tabs[1]:
     st.subheader("Add a memory")
@@ -95,7 +95,7 @@ with tabs[1]:
         source = st.text_input("Source / provenance", value="User input")
         confidence = st.slider("Source confidence", 0.10, 1.00, 0.90, 0.05)
         valid_from = st.date_input("Valid from", value=date.today())
-        submitted = st.form_submit_button("Analyze and store memory", use_container_width=True)
+        submitted = st.form_submit_button("Analyze and store memory", width="stretch")
     if submitted:
         fact = extract_fact(raw_text)
         if not fact:
@@ -146,7 +146,7 @@ with tabs[2]:
             display = pd.DataFrame(enriched)
             columns = ["id","subject","attribute","value","status","source","confidence",
                        "category","reliability","evidence_score","valid_from","valid_to","notes"]
-            st.dataframe(display[columns], use_container_width=True, hide_index=True)
+            st.dataframe(display[columns], width="stretch", hide_index=True)
         conflicts = get_conflicts()
         if conflicts:
             st.warning("Conflicts need human review. Select the fact to retain as current.")
@@ -183,7 +183,7 @@ with tabs[3]:
         fig.update_layout(height=520,showlegend=False,margin=dict(l=10,r=10,t=20,b=10),
             xaxis=dict(visible=False),yaxis=dict(visible=False),
             paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig,use_container_width=True)
+        st.plotly_chart(fig,width="stretch")
         st.caption("Edges represent duplicates, conflicts, supersession and detected entity mentions.")
 
 with tabs[4]:
@@ -197,18 +197,41 @@ with tabs[4]:
             st.write(result["explanation"])
             if result["evidence"]:
                 st.markdown("**Evidence used**")
-                st.dataframe(pd.DataFrame(result["evidence"]),use_container_width=True,hide_index=True)
+                st.dataframe(pd.DataFrame(result["evidence"]),width="stretch",hide_index=True)
+
 
 with tabs[5]:
     st.subheader("Automated evaluation")
-    report=run_evaluation()
-    a,b,c=st.columns(3)
-    a.metric("Test cases",report["total"])
-    b.metric("Passed",report["passed"])
-    c.metric("Pass rate",f"{report['pass_rate']:.0%}")
-    st.dataframe(pd.DataFrame(report["results"]),use_container_width=True,hide_index=True)
+
+    report = run_evaluation()
+
+    a, b, c = st.columns(3)
+    a.metric("Test cases", report["total"])
+    b.metric("Passed", report["passed"])
+    c.metric("Pass rate", f"{report['pass_rate']:.0%}")
+
+    # Prepare evaluation results for Streamlit/Arrow compatibility
+    evaluation_df = pd.DataFrame(report["results"])
+
+    # Convert mixed-type columns to strings for display
+    if "actual" in evaluation_df.columns:
+        evaluation_df["actual"] = evaluation_df["actual"].apply(
+            lambda value: str(value) if pd.notna(value) else ""
+        )
+
+    st.dataframe(
+        evaluation_df,
+        width="stretch",
+        hide_index=True
+    )
+
     st.caption(report["note"])
-    st.info("For formal calibration and benchmark claims, collect a labeled evaluation dataset. Evidence scores in this prototype are transparent heuristics, not calibrated probabilities.")
+
+    st.info(
+        "For formal calibration and benchmark claims, collect a labeled "
+        "evaluation dataset. Evidence scores in this prototype are "
+        "transparent heuristics, not calibrated probabilities."
+    )
 
 st.divider()
 st.caption("MemoryMesh Advanced Prototype · Offline semantic normalization and evidence heuristics are explainable. No external AI API key is required.")

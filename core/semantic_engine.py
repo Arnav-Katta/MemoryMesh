@@ -77,8 +77,21 @@ def values_equivalent(a, b, threshold=0.88):
     )
 
 
+def facts_equivalent(value_a, raw_a, value_b, raw_b):
+    """
+    Two facts are duplicates only when:
+    1. Their values are semantically equivalent.
+    2. Their original statements have the same polarity.
+    """
+
+    if not values_equivalent(value_a, value_b):
+        return False
+
+    return has_negation(raw_a) == has_negation(raw_b)
+
+
 def contradiction_kind(a, b):
-    """Classify two values as equivalent, conflicting or different."""
+    """Classify two statements as equivalent, conflicting or different."""
 
     na = normalize_text(a)
     nb = normalize_text(b)
@@ -86,15 +99,15 @@ def contradiction_kind(a, b):
     if na == nb:
         return "equivalent"
 
-    if token_similarity(a, b) >= 0.88:
-        return "equivalent"
-
-    # Compare underlying statements after removing negation.
+    # Opposite polarity must be checked before ordinary similarity.
     if has_negation(a) != has_negation(b):
         core_a = remove_negation(a)
         core_b = remove_negation(b)
 
         if token_similarity(core_a, core_b) >= 0.85:
             return "polarity_conflict"
+
+    if token_similarity(a, b) >= 0.88:
+        return "equivalent"
 
     return "different"
