@@ -1,43 +1,60 @@
 # MemoryMesh — Conflict-Aware Long-Term AI Memory
 
-A runnable MVP demonstrating memory ingestion, duplicate detection, contradiction handling,
-temporal validity, provenance, a knowledge graph, and context-aware retrieval.
+MemoryMesh is a runnable MVP demonstrating persistent memory ingestion, duplicate detection, contradiction handling, temporal history, provenance tracking, knowledge graph visualization, and context-aware retrieval.
+
+## Features
+- Persistent fact storage using SQLite.
+- Duplicate detection and conflict identification.
+- Temporal tracking of current and historical facts.
+- Provenance and source-confidence tracking.
+- Manual conflict resolution.
+- Knowledge graph visualization.
+- Retrieval of current and historical information.
+
+## Tech Stack
+- Python 3.10+
+- Streamlit
+- SQLite
+- NetworkX
+- Pandas
+- Plotly
 
 ## Requirements
-- Python 3.10 or newer
-- Internet connection for installing Python packages (not needed after installation)
-- No API key required
+- Python 3.10 or newer.
+- Internet connection for installing dependencies.
+- No external AI API key required.
 
-## Windows setup (PowerShell)
+## Installation and Setup (Windows PowerShell)
 
 ```powershell
-cd MemoryMesh
-py -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-If PowerShell blocks activation, run:
+If PowerShell blocks virtual environment activation:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
 
-Then open the local URL printed in the terminal (usually http://localhost:8501).
+Open the local URL displayed in the terminal, usually `http://localhost:8501`.
 
-## First demonstration
+## Demonstration
+
 1. Click **Load demonstration data** in the sidebar.
-2. Open **Memory explorer** and inspect Server A's historical and current records.
-3. Open **Knowledge graph** to see the memory nodes.
+2. Open **Memory explorer** to inspect current and historical records.
+3. Open **Knowledge graph** to visualize memory relationships.
 4. Open **Ask memory** and ask: `What is the current Python version on Server A?`
-5. Add `Server A is running Python 3.11` in **Add memory**. The system flags a conflict rather than overwriting the existing value.
-6. Resolve the conflict in **Memory explorer** by selecting the fact you want to trust.
-7. Ask `What was the previous version on Server A?`
+5. Add `Server A is running Python 3.11` to demonstrate conflict detection.
+6. Resolve the conflict manually in Memory explorer.
+7. Ask: `What was the previous version on Server A?`
 
-## Supported natural-language patterns in this MVP
+## Supported Natural-Language Patterns
+
 - `Server A uses Python 3.10`
 - `Server A runs Python 3.10`
 - `Server A is running Python 3.10`
@@ -45,37 +62,36 @@ Then open the local URL printed in the terminal (usually http://localhost:8501).
 - `Server A upgraded to Python 3.12`
 - `Server A moved to Python 3.12`
 
-The structured entry form supports other entities and attributes without natural-language extraction.
+Other facts can be entered using the structured entry form.
 
-## Important design notes
-- Explicit migration/update language supersedes the previous current value but retains it as historical.
-- A new conflicting assertion does not automatically replace the existing value.
-- Manual resolution is available and the chosen value becomes current.
-- Provenance and source confidence are stored with each memory.
-- Confidence is a source-confidence field in this MVP; it is not a calibrated probability.
-- The initial extractor is deterministic and domain-focused. This keeps the prototype reliable and API-independent under a short deadline.
+## Design Notes and Limitations
 
-## Limitations / next upgrades
-- Add entity and attribute extraction for arbitrary domains.
-- Add optional LLM extraction with schema validation.
-- Add user authentication and multi-user isolation before production use.
-- Add stronger temporal ordering and source reliability policies.
-- Add unit tests and evaluation metrics for conflict detection.
+- Explicit migration or update statements supersede the previous current value while preserving historical records.
+- Conflicting assertions do not silently overwrite existing facts.
+- Conflicts can be resolved manually.
+- Confidence represents source-confidence metadata, not a calibrated probability.
+- The current extractor is deterministic and supports a limited set of software/runtime statements.
+- This is an MVP prototype, not a production-ready multi-user service.
 
-## Project structure
+## Project Structure
+
 ```text
 MemoryMesh/
 ├── app.py
 ├── core/
-│   ├── extractor.py
-│   ├── memory_store.py
-│   ├── conflict_engine.py
-│   ├── temporal_engine.py
-│   ├── graph_engine.py
-│   └── retrieval_engine.py
 ├── database/
-│   └── db.py
 ├── data/
+├── assets/
 ├── requirements.txt
-└── sample_data.py
+├── README.md
+├── sample_data.py
+└── .gitignore
 ```
+
+## Future Improvements
+
+- Broader entity and attribute extraction.
+- Optional LLM-based extraction with schema validation.
+- User authentication and multi-user isolation.
+- Stronger temporal ordering and source reliability policies.
+- Unit tests and evaluation metrics.
