@@ -157,34 +157,220 @@ with tabs[2]:
                     st.success("Conflict resolved. Other active values were retained as historical.")
                     st.rerun()
 
+
 with tabs[3]:
     st.subheader("Knowledge graph")
+
     graph = build_memory_graph()
+
     if graph.number_of_nodes() == 0:
         st.info("Add memories to generate the graph.")
+
     else:
         pos = nx.spring_layout(graph, seed=11, k=1.1)
-        edge_x, edge_y = [], []
-        for u, v in graph.edges():
-            x0,y0=pos[u]; x1,y1=pos[v]
-            edge_x += [x0,x1,None]; edge_y += [y0,y1,None]
-        edge_trace = go.Scatter(x=edge_x,y=edge_y,mode="lines",
-            line=dict(width=1.5,color="#94a3b8"),hoverinfo="none")
-        color_map={"current":"#22c55e","historical":"#64748b","conflict":"#f59e0b","duplicate":"#8b5cf6"}
-        node_x,node_y,node_text,node_color=[],[],[],[]
-        for node,data in graph.nodes(data=True):
-            x,y=pos[node]; node_x.append(x); node_y.append(y)
-            node_text.append(f"{node}<br>{html.escape(data['label'])}<br>Status: {data['status']}")
-            node_color.append(color_map.get(data["status"],"#3b82f6"))
-        node_trace=go.Scatter(x=node_x,y=node_y,mode="markers+text",
-            text=list(graph.nodes()),textposition="top center",hovertext=node_text,hoverinfo="text",
-            marker=dict(size=27,color=node_color,line=dict(width=1,color="white")))
-        fig=go.Figure(data=[edge_trace,node_trace])
-        fig.update_layout(height=520,showlegend=False,margin=dict(l=10,r=10,t=20,b=10),
-            xaxis=dict(visible=False),yaxis=dict(visible=False),
-            paper_bgcolor="rgba(0,0,0,0)",plot_bgcolor="rgba(0,0,0,0)")
-        st.plotly_chart(fig,width="stretch")
-        st.caption("Edges represent duplicates, conflicts, supersession and detected entity mentions.")
+
+        # Relationship styles
+        edge_styles = {
+            "duplicate_of": "#8b5cf6",
+            "conflicts_with": "#ef4444",
+            "supersedes": "#0ea5e9",
+            "mentions_entity": "#94a3b8",
+        }
+
+        edge_groups = {}
+
+        for u, v, data in graph.edges(data=True):
+            relation = data.get("label", "other")
+
+            edge_groups.setdefault(relation, []).append((u, v))
+
+        edge_traces = []
+        edge_annotations = []
+
+        for relation, edges in edge_groups.items():
+            color = edge_styles.get(relation, "#64748b")
+
+            edge_x = []
+            edge_y = []
+            hover_x = []
+            hover_y = []
+            hover_text = []
+
+            for u, v in edges:
+                x0, y0 = pos[u]
+                x1, y1 = pos[v]
+
+                edge_x.extend([x0, x1, None])
+                edge_y.extend([y0, y1, None])
+
+                # Invisible midpoint marker for relationship hover
+                hover_x.append((x0 + x1) / 2)
+                hover_y.append((y0 + y1) / 2)
+                hover_text.append(
+                    f"<b>Relationship:</b> {html.escape(relation)}"
+                    f"<br><b>From:</b> {u}"
+                    f"<br><b>To:</b> {v}"
+                )
+
+                # Direction arrows for directed relationships.
+                # Conflict is symmetric, so it has no arrow.
+                if relation in (
+                    "duplicate_of",
+                    "supersedes",
+                    "mentions_entity",
+                ):
+                    dx = x1 - x0
+                    dy = y1 - y0
+
+                    edge_annotations.append(dict(
+                        x=x0 + 0.88 * dx,
+                        y=y0 + 0.88 * dy,
+                        ax=x0 + 0.70 * dx,
+                        ay=y0 + 0.70 * dy,
+                        xref="x",
+                        yref="y",
+                        axref="x",
+                        ayref="y",
+                        showarrow=True,
+                        arrowhead=3,
+                        arrowsize=1.2,
+                        arrowwidth=1.8,
+                        arrowcolor=color,
+                        text=""
+                    ))
+
+            # Relationship lines
+            edge_traces.append(
+                go.Scatter(
+                    x=edge_x,
+                    y=edge_y,
+                    mode="lines",
+                    name=relation,
+                    line=dict(width=2, color=color),
+                    hoverinfo="skip"
+                )
+            )
+
+            # Hoverable relationship points
+            edge_traces.append(
+                go.Scatter(
+                    x=hover_x,
+                    y=hover_y,
+                    mode="markers",
+                    name=f"{relation} details",
+                    showlegend=False,
+                    marker=dict(
+                        size=13,
+                        color=color,
+                        opacity=0.01
+                    ),
+                    customdata=hover_text,
+                    hovertemplate="%{customdata}<extra></extra>"
+                )
+            )
+
+        # Memory node colors
+        color_map = {
+            "current": "#22c55e",
+            "historical": "#64748b",
+            "conflict": "#f59e0b",
+            "duplicate": "#8b5cf6"
+        }
+
+        node_x = []
+        node_y = []
+        node_text = []
+        node_color = []
+
+        for node, data in graph.nodes(data=True):
+            x, y = pos[node]
+
+            node_x.append(x)
+            node_y.append(y)
+
+            node_text.append(
+                f"<b>{node}</b><br>"
+                f"{html.escape(data['label'])}<br>"
+                f"Status: {html.escape(data['status'])}"
+            )
+
+            node_color.append(
+                color_map.get(data["status"], "#3b82f6")
+            )
+
+        node_trace = go.Scatter(
+            x=node_x,
+            y=node_y,
+            mode="markers+text",
+            name="Memorie nodes",
+            showlegend=False,
+            text=list(graph.nodes()),
+            textposition="top center",
+            hovertext=node_text,
+            hoverinfo="text",
+            marker=dict(
+                size=29,
+                color=node_color,
+                line=dict(width=1.5, color="white")
+            )
+        )
+
+        status_legend_traces = []
+        for status, color in color_map.items():
+            status_legend_traces.append(
+                go.Scatter(
+                    x=[None],
+                    y=[None],
+                    mode="markers",
+                    name=status.capitalize(),
+                    marker=dict(size=11, color=color, line=dict(width=1, color="white")),
+                    hoverinfo="skip"
+                )
+            )
+        
+        fig = go.Figure(
+            data=edge_traces + status_legend_traces + [node_trace]
+        )
+
+        fig.update_layout(
+            height=580,
+            showlegend=True,
+            hovermode="closest",
+            margin=dict(l=20, r=20, t=40, b=20),
+            annotations=edge_annotations,
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=1.02,
+                xanchor="left",
+                x=0
+            ),
+            xaxis=dict(visible=False),
+            yaxis=dict(visible=False),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
+        st.plotly_chart(
+            fig,
+            width="stretch"
+        )
+
+        st.caption(
+            "Node colors represent memory status. "
+            "Edge colors represent relationship types. "
+            "Hover over connections to inspect their relationships."
+        )
+
+        st.markdown("""
+        **Relationship legend**
+
+        - <span style="color:#8b5cf6">●</span> Purple: Duplicate
+        - <span style="color:#ef4444">●</span> Red: Conflict
+        - <span style="color:#0ea5e9">●</span> Blue: Supersession
+        - <span style="color:#94a3b8">●</span> Grey: Entity mention
+        """, unsafe_allow_html=True)
+
 
 with tabs[4]:
     st.subheader("Ask your memory")
